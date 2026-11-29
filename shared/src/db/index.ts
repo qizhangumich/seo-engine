@@ -41,6 +41,12 @@ async function openPostgres(url: string): Promise<Db> {
     idle_timeout: 20,
     ssl: local ? false : 'require',
     onnotice: () => {},
+    // The engine passes JSON already serialized (see `j()`), as PGlite expects. postgres.js would
+    // JSON.stringify it a second time and store a JSON *string*; pass strings through unchanged.
+    types: {
+      json: { to: 114, from: [114], serialize: jsonParam, parse: (x: string) => JSON.parse(x) },
+      jsonb: { to: 3802, from: [3802], serialize: jsonParam, parse: (x: string) => JSON.parse(x) },
+    },
   });
   const wrap = (s: typeof sql): Q => ({
     query: async (text, params) => (await s.unsafe(text, (params ?? []) as never[])) as never,
@@ -52,6 +58,8 @@ async function openPostgres(url: string): Promise<Db> {
     close: () => sql.end({ timeout: 5 }),
   };
 }
+
+const jsonParam = (x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x));
 
 /** Serialize a value for a `$n::jsonb` parameter. */
 export const j = (v: unknown) => JSON.stringify(v ?? null);
