@@ -30,6 +30,7 @@ export async function googleToken(ctx: RunContext): Promise<string> {
   const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: sa.client_email, scope: SCOPES.join(' '), aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })}`;
   const sig = createSign('RSA-SHA256').update(unsigned).sign(sa.private_key).toString('base64url');
   const res = await ctx.fetch('https://oauth2.googleapis.com/token', {
+    signal: AbortSignal.timeout(30_000),
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${sig}` }),
   });
@@ -42,7 +43,7 @@ export async function googleToken(ctx: RunContext): Promise<string> {
 async function gpost<T>(ctx: RunContext, url: string, body: unknown): Promise<T> {
   const token = await googleToken(ctx);
   return withRetry(async () => {
-    const res = await ctx.fetch(url, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await ctx.fetch(url, { signal: AbortSignal.timeout(60_000), method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (res.status === 429 || res.status >= 500) throw Object.assign(new Error(`HTTP ${res.status}`), { retryable: true });
     if (!res.ok) throw new Error(`Google API ${new URL(url).pathname}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
     return (await res.json()) as T;
