@@ -95,9 +95,17 @@ export async function runProject(db: Db, projectId: string, kind: RunKind, opts:
     const steps: Step[] = [];
     const step = async (name: string, fn: () => Promise<string | void>) => {
       const t0 = Date.now();
+      log(`→ ${name} …`); // live progress in the Actions log
       try {
-        const message = (await fn()) ?? undefined;
+        // a single stuck source must not hold the whole run: cap each step (default 8 minutes)
+        const capMs = Number(process.env.SEO_STEP_TIMEOUT_MS ?? 480_000);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const message = (await Promise.race([
+          fn(),
+          new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error(`step timed out after ${Math.round(capMs / 1000)} s`)), capMs); }),
+        ]).finally(() => clearTimeout(timer))) ?? undefined;
         steps.push({ name, status: 'ok', message, ms: Date.now() - t0 });
+        log(`✓ ${name} (${Date.now() - t0} ms)`);
       } catch (e) {
         const message = (e as Error).message.replace(/(key|token|secret)=\S+/gi, '$1=[redacted]').slice(0, 400);
         steps.push({ name, status: 'failed', message, ms: Date.now() - t0 });
