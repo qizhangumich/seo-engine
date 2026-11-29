@@ -1,0 +1,18 @@
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+# local scratch databases and run output; the system of record is the cloud database
+.data/
+dry-run-output/
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+# private project data stays in the cloud database, not in git
+projects/*/data/private/
+projects/*/reports/*.md
+!projects/*/reports/README.md
