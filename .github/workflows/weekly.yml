@@ -1,0 +1,27 @@
+name: weekly
+# Monday 07:00 Asia/Dubai = 03:00 UTC: deep crawl, PageSpeed sample, URL Inspection sample, permitted competitor pages.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seo-engine-run
+  cancel-in-progress: false
+jobs:
+  weekly:
+    if: github.event_name == 'workflow_dispatch' || vars.SEO_SCHEDULES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=optional
+      - run: npm run engine -- migrate
+      - run: npm run engine -- weekly

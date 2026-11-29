@@ -1,0 +1,78 @@
+# Cloud deployment
+
+Everything runs in the cloud; no local machine is needed for daily operation.
+
+```
+GitHub (private repo seo-engine)
+  ├─ Actions: daily.yml (02:00 UTC = 06:00 UAE), weekly.yml, on-demand.yml, ci.yml
+  │     └─ engine CLI (TypeScript) → crawls the public site, calls Google APIs, writes to ↓
+  ├─ Cloud Postgres (Neon or a NEW Supabase project; separate from the website's database)
+  └─ Vercel project "seo-engine-dashboard" (root directory: dashboard) → reads/writes ↑, authenticated
+```
+
+## 1. One-time setup (owner, ~30 minutes)
+
+1. **Private repository**: create `seo-engine` as a *private* GitHub repository and push this code (`main`).
+2. **Database** (pick one; both have free tiers):
+   - Neon via Vercel Marketplace (Vercel dashboard → Storage → Neon). Copy the *pooled* connection string.
+   - or a new Supabase project dedicated to the engine (do **not** reuse the website's project: it holds the protected customer/commercial data). Use the transaction-pooler URL.
+3. **GitHub secrets** (Settings → Secrets and variables → Actions):
+   - `DATABASE_URL` (required)
+   - `GOOGLE_SERVICE_ACCOUNT_JSON` (when Search Console/GA4 are ready)
+   - `PAGESPEED_API_KEY` (optional)
+   - `ANTHROPIC_API_KEY` (optional; AI stays off until `ai.enabled` and a budget are approved in config)
+   - Variables: `GA4_PROPERTY_ID_01_WATCHES` (optional), `SEO_SCHEDULES_ENABLED` (`true` only after a verified manual run)
+4. **First run**: Actions → *daily* → Run workflow. It migrates the database, crawls, analyzes and writes the first report (visible in the run summary).
+5. **Owner login**: Actions secrets are not readable locally, so create the first user from any machine with the DB URL, once:
+   `DATABASE_URL=… ENGINE_NEW_USER_PASSWORD=… npm run engine -- user:add --email <you> --role owner`
+   (or add a temporary workflow step using a secret; never put the password on the command line).
+6. **Dashboard on Vercel**: New Project → import `seo-engine` → Root Directory `dashboard` → Framework Next.js. Environment variables:
+   `DATABASE_URL` (pooled), and optionally `GITHUB_DISPATCH_TOKEN` (fine-grained PAT: this repo only, *Actions: read and write*) + `GITHUB_REPOSITORY=<owner>/seo-engine` for the "Run analysis now" button. Do not attach a public custom domain; the dashboard sends `noindex` and requires login.
+7. **Enable schedules**: set repository variable `SEO_SCHEDULES_ENABLED=true`.
+
+## 2. Google Search Console and GA4 (when the owner is ready)
+
+- Create a Google Cloud service account (no billing needed for these read-only APIs), enable *Search Console API*, *Google Analytics Data API*, *PageSpeed Insights API*; download its JSON key into the `GOOGLE_SERVICE_ACCOUNT_JSON` secret.
+- Search Console: verify the site (owner action), add the service-account email as a **Restricted** user, set `connectors.gsc.property` in `projects/01-watches/config.yaml` (`https://<host>/` for URL-prefix or `sc-domain:<domain>` for a Domain property), submit the sitemap in the GSC UI.
+- Recommendation: verify the **final domain** as a Domain property (DNS) rather than the temporary vercel.app host.
+- GA4 (optional, needs owner approval because it changes the site's CSP/privacy posture): either a server-side Measurement Protocol event for `whatsapp_click`/`reservation` (no PII), or expose the site's existing first-party aggregate event counts through a read-only endpoint. Add the service account as *Viewer* on the property.
+
+## 3. Domain decision and migration checklist
+
+Preferred: decide the brand and domain first, then open indexing **only on the final domain** (no migration needed because the vercel.app host is noindex today). If a migration is ever needed after indexing:
+1. Map every old URL to its new equivalent; serve permanent (301/308) redirects; keep them ≥ 1 year.
+2. Update canonicals, hreflang, internal links, sitemap, structured data (`url`, Organization).
+3. Verify the new property; use GSC Change of Address (Domain property); submit the new sitemap.
+4. Update `site_url` / `canonical_domain` in `projects/01-watches/config.yaml`; the engine crawls the new host on the next run.
+5. Monitor indexing, 404s and redirect chains daily for 4–6 weeks.
+
+## 4. Operating cost assumptions (zero incremental spend by default)
+
+| Item | Assumption |
+|---|---|
+| GitHub Actions | Private repo: 2,000 free minutes/month. Daily run ≈ 3–5 min, weekly ≈ 8–10 min → ≈ 150–200 min/month. |
+| Database | Neon / Supabase free tier (≤ 0.5 GB). Daily GSC rows for a small site stay well below that for years; Supabase free projects pause after inactivity, which daily runs prevent. |
+| Dashboard | Existing Vercel account. Vercel's Hobby plan is for non-commercial use; a commercial business may need Pro (~US$20/user/month). **Owner to confirm the plan.** |
+| Google APIs | Search Console, GA4 Data, PageSpeed: free within quotas. |
+| AI | US$0 until the owner sets `ai.enabled: true` with daily/monthly caps (claude-opus-5-5 list price US$4 / US$20 per million input/output tokens; calls are cached and capped per run). |
+
+## 5. Manual commands
+
+```
+npm run engine -- dry-run                    # full run against the live site into a throwaway in-memory DB (no secrets needed)
+npm run engine -- migrate                    # apply schema migrations to DATABASE_URL
+npm run engine -- daily [--project 01-watches] [--force]
+npm run engine -- weekly
+npm run engine -- analyze --project 01-watches
+npm run engine -- process-requests           # dashboard "run analysis now" queue
+npm run engine -- portfolio
+npm test && npm run typecheck && npm run check:safety
+```
+
+## 6. Rollback
+
+- **Stop automation**: set `SEO_SCHEDULES_ENABLED=false` (or disable the workflows). Nothing on the website changes automatically, so stopping the engine has no site impact.
+- **Engine code**: revert the commit on `main`; the next run uses the previous code.
+- **Dashboard**: Vercel → Deployments → *Instant Rollback* to the previous deployment.
+- **Database**: migrations are forward-only and additive. Before applying a new migration in production, take a backup (Neon branch / Supabase backup or `pg_dump`). Restore from it if needed.
+- **Website changes**: always via PR in the website repository → revert the PR.

@@ -1,0 +1,38 @@
+name: daily
+# 06:00 Asia/Dubai = 02:00 UTC. GitHub may delay scheduled runs; the engine is idempotent per day.
+# Schedules stay inert until the owner sets repository variable SEO_SCHEDULES_ENABLED=true (after a verified manual run).
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      project: { description: 'project id (blank = all enabled)', required: false, default: '' }
+      force: { description: 'rerun even if today already succeeded', type: boolean, default: false }
+permissions:
+  contents: read
+concurrency:
+  group: seo-engine-run
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.event_name == 'workflow_dispatch' || vars.SEO_SCHEDULES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GA4_PROPERTY_ID_01_WATCHES: ${{ vars.GA4_PROPERTY_ID_01_WATCHES }}
+      PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=optional
+      - name: Migrate database
+        run: npm run engine -- migrate
+      - name: Collect, analyze, backlog, report
+        run: npm run engine -- daily ${{ inputs.project && format('--project {0}', inputs.project) || '' }} ${{ inputs.force && '--force' || '' }}
+      - name: Process queued dashboard requests
+        if: always()
+        run: npm run engine -- process-requests

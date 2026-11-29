@@ -1,0 +1,5 @@
+# Reserved project slot. Do not activate until Project 01 shows stable execution and the owner approves expansion (spec 10).
+project_id: 05-advisory
+name: Legal and family-office advisory
+status: disabled
+note: Markets, languages, customers, compliance and conversions must be configured independently before activation (spec 11).

@@ -1,0 +1,19 @@
+# Portfolio-level settings. Project specifics live in projects/<id>/config.yaml.
+engine_version: 0.1.0
+timezone: Asia/Dubai
+projects:
+  - { id: 01-watches, enabled: true }
+  - { id: 02-diamonds, enabled: false }          # reserved; owner approval required to activate
+  - { id: 03-liquid-cooling, enabled: false }
+  - { id: 04-industrial-supply, enabled: false }
+  - { id: 05-advisory, enabled: false }
+portfolio:
+  monthly_ai_budget_usd: 0          # owner-approved cap across all projects; 0 = AI off
+  monthly_ci_minutes_budget: 1500   # stay under the 2,000 free private-repo GitHub Actions minutes
+schedule:                            # UAE time (UTC+4); GitHub cron runs in UTC and may be delayed
+  collect: "06:00"
+  analyze: "06:30"
+  drafts: "07:00"
+  dashboard: "07:30"
+  reports: "08:00"
+  weekly: "Monday 07:00"

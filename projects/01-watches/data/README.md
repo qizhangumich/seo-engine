@@ -1,0 +1,1 @@
+Public-safe, owner-maintained inputs only (event calendar with sources, seed keywords). Private data (inventory, costs, customer records) never goes in git; it stays in the cloud database or the website's protected data zone.
