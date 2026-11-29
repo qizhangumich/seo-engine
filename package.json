@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "description": "Private control plane for the multi-project SEO engine (cloud-run: GitHub Actions + managed Postgres + Vercel dashboard).",
-  "workspaces": ["shared", "dashboard"],
+  "workspaces": [
+    "shared",
+    "dashboard"
+  ],
   "scripts": {
     "engine": "tsx orchestrator/cli.ts",
     "test": "vitest run",
@@ -14,10 +17,13 @@
     "dashboard:build": "npm run build -w dashboard"
   },
   "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.3.1",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }
