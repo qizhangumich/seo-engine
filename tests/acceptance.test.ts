@@ -228,3 +228,19 @@ describe('Living dashboard acceptance (spec §8.4)', () => {
 function computeCount(cfg: ReturnType<typeof loadProjectConfig>) {
   return 2 + cfg.kpis.leading.length + cfg.kpis.diagnostics.length + cfg.kpis.guardrails.length;
 }
+
+describe('dashboard user administration', () => {
+  it('password reset replaces the hash and ends existing sessions', async () => {
+    const { resetPassword } = await import('@seo/shared');
+    const db = await freshDb();
+    await createUser(db, 'owner@test', 'first password 123', 'owner');
+    const s = await login(db, 'owner@test', 'first password 123', '9.9.9.9');
+    const token = (s as { token: string }).token;
+    expect(await userFromSession(db, token)).not.toBeNull();
+    expect(await resetPassword(db, 'owner@test', 'second password 456')).toBe(true);
+    expect(await userFromSession(db, token)).toBeNull();
+    expect('token' in (await login(db, 'owner@test', 'second password 456', '9.9.9.9'))).toBe(true);
+    expect(await resetPassword(db, 'nobody@test', 'whatever password')).toBe(false);
+    await db.close();
+  });
+});

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
-import { openDb, createUser, loadGlobalConfig, repoRoot, scanRepositoryText, type Role } from '@seo/shared';
+import { openDb, createUser, resetPassword, loadGlobalConfig, repoRoot, scanRepositoryText, type Role } from '@seo/shared';
 import { migrate } from '@seo/shared/db/migrate';
 import { runProject, processRunRequests, syncAll, type RunKind } from './scheduler';
 import { runPortfolio } from './portfolio_brain';
@@ -65,8 +65,15 @@ async function main() {
         console.log(`user created: ${id} (${role})`);
         break;
       }
+      case 'user:reset': {
+        const email = flag('email'), password = process.env.ENGINE_NEW_USER_PASSWORD;
+        if (!email || !password) throw new Error('usage: ENGINE_NEW_USER_PASSWORD=... engine user:reset --email you@example.com');
+        if (!(await resetPassword(db, email, password))) throw new Error('no such user');
+        console.log('password reset; existing sessions ended');
+        break;
+      }
       default:
-        console.log('commands: migrate | sync | daily | weekly | analyze | process-requests | portfolio | dry-run | user:add | check-safety');
+        console.log('commands: migrate | sync | daily | weekly | analyze | process-requests | portfolio | dry-run | user:add | user:reset | check-safety');
     }
   } finally {
     await db.close();

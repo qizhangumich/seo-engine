@@ -27,6 +27,15 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const SESSION_HOURS = 12;
 const MAX_FAILS_PER_EMAIL = 5, MAX_FAILS_PER_IP = 20, WINDOW_MIN = 15;
 
+/** Reset a password (admin workflow). Ends all of that user's sessions. */
+export async function resetPassword(q: Q, email: string, password: string): Promise<boolean> {
+  const r = await q.query<{ id: string }>('update users set password_hash = $2 where email = $1 returning id', [email.trim().toLowerCase(), await hashPassword(password)]);
+  if (!r[0]) return false;
+  await q.query('delete from sessions where user_id = $1', [r[0].id]);
+  await q.query("insert into audit_log (actor, action, entity, entity_id) values ('cli', 'reset_password', 'user', $1)", [r[0].id]);
+  return true;
+}
+
 export async function createUser(q: Q, email: string, password: string, role: Role, projects: string[] = []) {
   const [u] = await q.query<{ id: string }>(
     'insert into users (email, password_hash, role) values ($1, $2, $3) returning id',

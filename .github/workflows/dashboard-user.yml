@@ -1,0 +1,56 @@
+name: dashboard-user
+# Create or reset a dashboard login without handling the password anywhere but GitHub secrets.
+# 1. Add environment secret DASHBOARD_USER_PASSWORD (12+ characters) to the "production" environment.
+# 2. Run this workflow. 3. Delete the secret afterwards if you like; the login keeps working.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: create a new user, or reset an existing user's password
+        type: choice
+        options: [create, reset]
+        default: create
+      email:
+        description: login email
+        required: true
+      role:
+        description: role (create only)
+        type: choice
+        options: [owner, editor, viewer]
+        default: owner
+      projects:
+        description: project ids for editor/viewer, comma-separated (owners see all)
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: seo-engine-run
+  cancel-in-progress: false
+jobs:
+  user:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ENGINE_NEW_USER_PASSWORD: ${{ secrets.DASHBOARD_USER_PASSWORD }}
+      IN_ACTION: ${{ inputs.action }}
+      IN_EMAIL: ${{ inputs.email }}
+      IN_ROLE: ${{ inputs.role }}
+      IN_PROJECTS: ${{ inputs.projects }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=optional
+      - name: Check the password secret is set
+        run: test -n "$ENGINE_NEW_USER_PASSWORD" || { echo "Add environment secret DASHBOARD_USER_PASSWORD to 'production' first"; exit 1; }
+      - run: npm run engine -- migrate
+      - name: Create or reset login
+        run: |
+          if [ "$IN_ACTION" = "reset" ]; then
+            npm run engine -- user:reset --email "$IN_EMAIL"
+          else
+            npm run engine -- user:add --email "$IN_EMAIL" --role "$IN_ROLE" --projects "$IN_PROJECTS"
+          fi
