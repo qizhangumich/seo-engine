@@ -81,8 +81,11 @@ export async function runProject(db: Db, projectId: string, kind: RunKind, opts:
   try {
     const day = now.toISOString().slice(0, 10);
     const baseKey = kind === 'analysis' ? `${day}:${now.toISOString().slice(11, 16)}` : day;
-    const [existing] = await db.query<{ id: string; status: string }>("select id, status from runs where kind = $1 and project_id = $2 and run_key = $3", [kind, projectId, baseKey]);
-    if (existing && ['succeeded', 'partial'].includes(existing.status) && !opts.force) return { status: 'skipped' as const, reason: `already ran (${existing.status}) for ${baseKey}`, runId: existing.id };
+    // Idempotent per day: skip only if today's latest run fully succeeded. Partial/failed runs retry automatically.
+    const [existing] = await db.query<{ id: string; status: string }>(
+      "select id, status from runs where kind = $1 and project_id = $2 and (run_key = $3 or run_key like $3 || ':%') order by started_at desc limit 1",
+      [kind, projectId, baseKey]);
+    if (existing?.status === 'succeeded' && !opts.force) return { status: 'skipped' as const, reason: `already succeeded for ${baseKey} (use --force to rerun)`, runId: existing.id };
     const runKey = existing ? `${baseKey}:${opts.force ? 'force' : 'retry'}-${now.getTime()}` : baseKey;
     [{ id: runId }] = await db.query<{ id: string }>("insert into runs (project_id, kind, run_key, trigger, status, started_at) values ($1, $2, $3, $4, 'running', $5) returning id",
       [projectId, kind, runKey, opts.trigger, now]);

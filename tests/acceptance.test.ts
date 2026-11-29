@@ -244,3 +244,16 @@ describe('dashboard user administration', () => {
     await db.close();
   });
 });
+
+describe('daily retries', () => {
+  it('a partial run is retried automatically; a succeeded run is skipped', async () => {
+    const db = await freshDb();
+    const opts = { trigger: 'test' as const, now: NOW, env: {}, fetch: fixtureFetch, root: ROOT, log: () => {} };
+    await db.query("insert into runs (project_id, kind, run_key, trigger, status, started_at) values ('01-watches', 'daily', $1, 'test', 'partial', $2)",
+      [NOW.toISOString().slice(0, 10), new Date(NOW.getTime() - 60_000)]);
+    expect((await runProject(db, '01-watches', 'daily', opts)).status).toBe('succeeded');
+    const again = await runProject(db, '01-watches', 'daily', opts);
+    expect(again.status).toBe('skipped');
+    await db.close();
+  });
+});
