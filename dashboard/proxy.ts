@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 /** Cheap gate: no session cookie -> login page. Every page and action still authorizes server-side. */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname === '/login' || pathname === '/robots.txt') return NextResponse.next();
+  if (pathname === '/login' || pathname === '/robots.txt' || pathname === '/api/health') return NextResponse.next();
   if (!req.cookies.get('seo_session')?.value) {
     if (req.method !== 'GET') return new NextResponse('authentication required', { status: 401 });
     return NextResponse.redirect(new URL('/login', req.url));

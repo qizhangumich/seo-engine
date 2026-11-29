@@ -39,6 +39,7 @@ async function openPostgres(url: string): Promise<Db> {
     max: Number(process.env.DB_POOL_MAX ?? 3),
     prepare: false, // compatible with transaction-mode poolers (Supabase/Neon pooled URLs)
     idle_timeout: 20,
+    connect_timeout: Number(process.env.DB_CONNECT_TIMEOUT_S ?? 10), // fail fast instead of hanging a request
     ssl: local ? false : 'require',
     onnotice: () => {},
     // The engine passes JSON already serialized (see `j()`), as PGlite expects. postgres.js would

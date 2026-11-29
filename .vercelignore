@@ -1,0 +1,7 @@
+.data/
+dry-run-output/
+.env
+.env.*
+*.pem
+node_modules/
+**/.next/
