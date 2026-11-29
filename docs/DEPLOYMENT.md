@@ -13,9 +13,11 @@ GitHub (private repo seo-engine)
 ## 1. One-time setup (owner, ~30 minutes)
 
 1. **Private repository**: create `seo-engine` as a *private* GitHub repository and push this code (`main`).
-2. **Database** (pick one; both have free tiers):
-   - Neon via Vercel Marketplace (Vercel dashboard → Storage → Neon). Copy the *pooled* connection string.
-   - or a new Supabase project dedicated to the engine (do **not** reuse the website's project: it holds the protected customer/commercial data). Use the transaction-pooler URL.
+2. **Database — new Supabase project (chosen 2026-11-29)**, dedicated to the engine. Do **not** reuse the website's Supabase project: it holds the protected customer/commercial data.
+   - supabase.com → New project. Name `seo-engine`; region **Mumbai (ap-south-1)** (closest Supabase region to the GCC; the engine's latency needs are modest); generate a strong database password and keep it only in your password manager.
+   - If the form offers security options, choose **connection string only / Data API off**. Either way, migration `0002_lockdown.sql` enables row-level security on every table and revokes all access from Supabase's `anon` and `authenticated` API roles, so the public anon key cannot read engine data.
+   - Copy **Connect → Transaction pooler** URI (host `*.pooler.supabase.com`, port `6543`). Use the pooler, not the direct connection: the direct host is IPv6-only and GitHub-hosted runners have no IPv6. The engine already disables prepared statements for the pooler.
+   - Free plan: 2 active free projects per account and projects pause after ~1 week without activity (the daily job keeps it active). If Supabase refuses a new free project, pause an unused one or use Neon instead (no code change: any Postgres URL works).
 3. **GitHub secrets** (Settings → Secrets and variables → Actions):
    - `DATABASE_URL` (required)
    - `GOOGLE_SERVICE_ACCOUNT_JSON` (when Search Console/GA4 are ready)
@@ -26,7 +28,7 @@ GitHub (private repo seo-engine)
 5. **Owner login**: Actions secrets are not readable locally, so create the first user from any machine with the DB URL, once:
    `DATABASE_URL=… ENGINE_NEW_USER_PASSWORD=… npm run engine -- user:add --email <you> --role owner`
    (or add a temporary workflow step using a secret; never put the password on the command line).
-6. **Dashboard on Vercel**: New Project → import `seo-engine` → Root Directory `dashboard` → Framework Next.js. Environment variables:
+6. **Dashboard on Vercel**: New Project → import `seo-engine` → Root Directory `dashboard` → Framework Next.js → Settings → Functions → region **bom1 (Mumbai)** to sit next to the database. Environment variables:
    `DATABASE_URL` (pooled), and optionally `GITHUB_DISPATCH_TOKEN` (fine-grained PAT: this repo only, *Actions: read and write*) + `GITHUB_REPOSITORY=<owner>/seo-engine` for the "Run analysis now" button. Do not attach a public custom domain; the dashboard sends `noindex` and requires login.
 7. **Enable schedules**: set repository variable `SEO_SCHEDULES_ENABLED=true`.
 
@@ -51,7 +53,7 @@ Preferred: decide the brand and domain first, then open indexing **only on the f
 | Item | Assumption |
 |---|---|
 | GitHub Actions | Private repo: 2,000 free minutes/month. Daily run ≈ 3–5 min, weekly ≈ 8–10 min → ≈ 150–200 min/month. |
-| Database | Neon / Supabase free tier (≤ 0.5 GB). Daily GSC rows for a small site stay well below that for years; Supabase free projects pause after inactivity, which daily runs prevent. |
+| Database | Supabase free tier (Neon works too) (≤ 0.5 GB). Daily GSC rows for a small site stay well below that for years; Supabase free projects pause after inactivity, which daily runs prevent. |
 | Dashboard | Existing Vercel account. Vercel's Hobby plan is for non-commercial use; a commercial business may need Pro (~US$20/user/month). **Owner to confirm the plan.** |
 | Google APIs | Search Console, GA4 Data, PageSpeed: free within quotas. |
 | AI | US$0 until the owner sets `ai.enabled: true` with daily/monthly caps (claude-opus-5-5 list price US$4 / US$20 per million input/output tokens; calls are cached and capped per run). |

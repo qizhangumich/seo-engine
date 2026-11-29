@@ -22,13 +22,24 @@ export async function migrate(db: Db): Promise<string[]> {
   return applied;
 }
 
-/** Split on semicolons at statement ends (our migrations contain no functions or quoted semicolons). */
-function splitSql(text: string): string[] {
-  return text
-    .split('\n')
-    .filter((l) => !l.trim().startsWith('--'))
-    .join('\n')
-    .split(/;\s*(?:\n|$)/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+/** Split into statements on top-level semicolons; `$$ ... $$` bodies (DO blocks) are kept intact. */
+export function splitSql(text: string): string[] {
+  const stripComment = (line: string) => {
+    let quotes = 0;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === "'") quotes++;
+      else if (line.startsWith('--', i) && quotes % 2 === 0) return line.slice(0, i);
+    }
+    return line;
+  };
+  const src = text.split('\n').map(stripComment).join('\n');
+  const out: string[] = [];
+  let cur = '', inDollar = false;
+  for (let i = 0; i < src.length; i++) {
+    if (src.startsWith('$$', i)) { inDollar = !inDollar; cur += '$$'; i++; continue; }
+    if (src[i] === ';' && !inDollar) { if (cur.trim()) out.push(cur.trim()); cur = ''; continue; }
+    cur += src[i];
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
 }
