@@ -1,0 +1,7 @@
+# Initial candidate keywords. These are HYPOTHESES until measured (spec §5.2): they enter the
+# keyword universe with status "proposed" and no metrics. Source "owner" = examples given in the
+# owner's instruction document; the agent adds catalog-derived candidates as source "agent_rule".
+keywords:
+  - { keyword: Franck Muller price Dubai, language: en, country: AE, context: example from owner instruction v1.2 }
+  - { keyword: Franck Muller Vanguard UAE, language: en, country: AE, context: example from owner instruction v1.2 }
+  - { keyword: سعر ساعة فرانك مولر في دبي, language: ar, country: AE, context: example from owner instruction v1.2 }

@@ -1,0 +1,54 @@
+# Public event calendar for Project 01 (owner-maintained, public information only).
+# Each entry needs a source URL and the date it was checked. An event is a SIGNAL, not evidence of
+# search demand: the opportunity agent turns it into a research hypothesis that must be validated.
+# Never imply sponsorship, official affiliation, event access or use protected event imagery.
+events:
+  - id: abu-dhabi-gp-2026
+    title: Formula 1 Abu Dhabi Grand Prix 2026 (season finale, Yas Marina Circuit)
+    title_ar: سباق جائزة أبوظبي الكبرى للفورمولا 1
+    topic: motorsport
+    start: 2026-12-03
+    end: 2026-12-06          # race day Sunday 6 December; sources differ on the weekend start (3 or 4 Dec)
+    geography: [AE]
+    city: Abu Dhabi
+    city_ar: أبوظبي
+    event_short: Grand Prix weekend
+    event_short_ar: سباق الفورمولا 1
+    confidence: medium
+    sources:
+      - https://www.gulftoday.ae/sport/2026/11/13/abu-dhabi-set-to-host-18th-formula-1-grand-prix-from-december-3-to-6
+      - https://racingnews365.com/f1/races/abu-dhabi-gp
+    checked_on: 2026-11-29
+
+  - id: dubai-shopping-festival-2026-27
+    title: Dubai Shopping Festival, 32nd edition
+    title_ar: مهرجان دبي للتسوق
+    topic: shopping_festival
+    start: 2026-12-04
+    end: 2027-01-17
+    geography: [AE]
+    city: Dubai
+    city_ar: دبي
+    event_short: Dubai Shopping Festival
+    event_short_ar: مهرجان دبي للتسوق
+    confidence: high
+    sources:
+      - https://www.wam.ae/en/article/c36ot7t-dubai-shopping-festival-launch-32nd-edition-4th
+      - https://www.zawya.com/en/press-release/government-news/citywide-dubai-shopping-festival-returns-with-most-action-packed-season-yet-1650724
+    checked_on: 2026-11-29
+
+  - id: uae-national-day-2026
+    title: UAE National Day (Eid Al Etihad)
+    title_ar: عيد الاتحاد
+    topic: national_day
+    start: 2026-12-02
+    end: 2026-12-03
+    geography: [AE]
+    city: UAE
+    city_ar: الإمارات
+    event_short: National Day
+    event_short_ar: عيد الاتحاد
+    confidence: high
+    sources:
+      - https://u.ae/en/about-the-uae/culture/public-holidays-and-religious-affairs/public-holidays
+    checked_on: 2026-11-29

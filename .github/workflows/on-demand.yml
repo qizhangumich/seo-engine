@@ -1,0 +1,27 @@
+name: on-demand
+# Triggered by the dashboard "Run analysis now" button (workflow_dispatch via a fine-grained token),
+# or manually. Processes queued requests; rate limits and duplicate protection live in the database.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seo-engine-run
+  cancel-in-progress: false
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    environment: production   # DATABASE_URL and API keys are environment secrets; restrict this environment to the main branch
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GA4_PROPERTY_ID_01_WATCHES: ${{ vars.GA4_PROPERTY_ID_01_WATCHES }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=optional
+      - run: npm run engine -- migrate
+      - run: npm run engine -- process-requests

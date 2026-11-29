@@ -1,0 +1,23 @@
+{
+  "name": "seo-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private control plane for the multi-project SEO engine (cloud-run: GitHub Actions + managed Postgres + Vercel dashboard).",
+  "workspaces": ["shared", "dashboard"],
+  "scripts": {
+    "engine": "tsx orchestrator/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w dashboard",
+    "check:safety": "tsx orchestrator/cli.ts check-safety",
+    "dashboard:dev": "npm run dev -w dashboard",
+    "dashboard:build": "npm run build -w dashboard"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "engines": { "node": ">=22" }
+}

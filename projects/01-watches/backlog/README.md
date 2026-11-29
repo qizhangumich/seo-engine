@@ -1,0 +1,1 @@
+The live backlog is stored in the cloud database (`actions` table) and shown on the dashboard's *Actions & experiments* board. This folder documents the task contract only: project_id, task_id, agent, evidence, hypothesis, action, expected_outcome, risk, approval_required, status, cost, validation, rollback.
