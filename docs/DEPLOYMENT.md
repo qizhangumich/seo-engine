@@ -18,12 +18,12 @@ GitHub (private repo seo-engine)
    - If the form offers security options, choose **connection string only / Data API off**. Either way, migration `0002_lockdown.sql` enables row-level security on every table and revokes all access from Supabase's `anon` and `authenticated` API roles, so the public anon key cannot read engine data.
    - Copy **Connect → Transaction pooler** URI (host `*.pooler.supabase.com`, port `6543`). Use the pooler, not the direct connection: the direct host is IPv6-only and GitHub-hosted runners have no IPv6. The engine already disables prepared statements for the pooler.
    - Free plan: 2 active free projects per account and projects pause after ~1 week without activity (the daily job keeps it active). If Supabase refuses a new free project, pause an unused one or use Neon instead (no code change: any Postgres URL works).
-3. **GitHub secrets** (Settings → Secrets and variables → Actions):
-   - `DATABASE_URL` (required)
-   - `GOOGLE_SERVICE_ACCOUNT_JSON` (when Search Console/GA4 are ready)
-   - `PAGESPEED_API_KEY` (optional)
-   - `ANTHROPIC_API_KEY` (optional; AI stays off until `ai.enabled` and a budget are approved in config)
-   - Variables: `GA4_PROPERTY_ID_01_WATCHES` (optional), `SEO_SCHEDULES_ENABLED` (`true` only after a verified manual run)
+3. **GitHub environment `production`** (Settings → Environments → New environment → `production`):
+   - Deployment branches and tags: *Selected branches* → `main` only, so no other branch can read these secrets.
+   - Leave *Required reviewers* off, or every scheduled run will wait for a click.
+   - **Environment secrets**: `DATABASE_URL` (required), `GOOGLE_SERVICE_ACCOUNT_JSON` (when Search Console/GA4 are ready), `PAGESPEED_API_KEY` (optional), `ANTHROPIC_API_KEY` (optional; AI stays off until `ai.enabled` and a budget are approved in config).
+   - **Environment variable**: `GA4_PROPERTY_ID_01_WATCHES` (optional).
+   - **Repository variable** (Secrets and variables → Actions → Variables → *Repository variables*): `SEO_SCHEDULES_ENABLED` (`true` only after a verified manual run). It must be a repository variable because the job's `if:` is evaluated before the environment is attached.
 4. **First run**: Actions → *daily* → Run workflow. It migrates the database, crawls, analyzes and writes the first report (visible in the run summary).
 5. **Owner login**: Actions secrets are not readable locally, so create the first user from any machine with the DB URL, once:
    `DATABASE_URL=… ENGINE_NEW_USER_PASSWORD=… npm run engine -- user:add --email <you> --role owner`

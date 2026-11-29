@@ -13,6 +13,7 @@ jobs:
   weekly:
     if: github.event_name == 'workflow_dispatch' || vars.SEO_SCHEDULES_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment: production   # DATABASE_URL and API keys are environment secrets; restrict this environment to the main branch
     timeout-minutes: 40
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
