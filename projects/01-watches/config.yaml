@@ -54,7 +54,7 @@ ai:
 connectors:
   site_crawler: { enabled: true, max_pages: 120, concurrency: 3 }
   gsc: { enabled: true, property: "https://gulf-watch-vault.vercel.app/", backfill_days: 90, inspect_sample: 10 }   # URL-prefix property verified 2026-11-30 (temporary host); switch to sc-domain:<final domain> later
-  ga4: { enabled: true, property_id_env: GA4_PROPERTY_ID_01_WATCHES, whatsapp_event: whatsapp_click, reservation_event: reservation }
+  ga4: { enabled: true, property_id_env: GA4_PROPERTY_ID_01_WATCHES, whatsapp_event: inquiry_submitted, reservation_event: drop_claim }   # site events (no wa.me links; inquiries are followed up on WhatsApp)
   pagespeed: { enabled: true, sample: 4 }
   event_calendar: { enabled: true, file: data/events.yaml, lookahead_days: 60 }
   crm_manual: { enabled: true }
@@ -112,7 +112,7 @@ kpis:
     responsible_agent: conversion
   leading:
     - { id: high_intent_clicks, label: High-intent organic clicks, formula: "sum(GSC clicks) where query intent in (transactional, commercial)", source: gsc, freshness_days: 5, responsible_agent: demand }
-    - { id: whatsapp_clicks_organic, label: WhatsApp clicks from organic sessions, formula: "sum(GA4 whatsapp_click) where channel = Organic Search", source: ga4, attribution_window: session, freshness_days: 3, responsible_agent: conversion }
+    - { id: whatsapp_clicks_organic, label: WhatsApp inquiries submitted from organic sessions, formula: "sum(GA4 inquiry_submitted) where channel = Organic Search", source: ga4, attribution_window: session, freshness_days: 3, responsible_agent: conversion }
     - { id: qualified_inquiry_rate, label: Qualified inquiry rate, formula: qualified inquiries / organic WhatsApp clicks, source: crm_manual+ga4, attribution_window: 7 days, freshness_days: 10, responsible_agent: conversion }
   diagnostics:
     - { id: impressions, label: Organic impressions, formula: sum(GSC impressions), source: gsc, freshness_days: 5, responsible_agent: demand }
