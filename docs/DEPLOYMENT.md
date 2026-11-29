@@ -25,9 +25,7 @@ GitHub (private repo seo-engine)
    - **Environment variable**: `GA4_PROPERTY_ID_01_WATCHES` (optional).
    - **Repository variable** (Secrets and variables → Actions → Variables → *Repository variables*): `SEO_SCHEDULES_ENABLED` (`true` only after a verified manual run). It must be a repository variable because the job's `if:` is evaluated before the environment is attached.
 4. **First run**: Actions → *daily* → Run workflow. It migrates the database, crawls, analyzes and writes the first report (visible in the run summary).
-5. **Owner login**: Actions secrets are not readable locally, so create the first user from any machine with the DB URL, once:
-   `DATABASE_URL=… ENGINE_NEW_USER_PASSWORD=… npm run engine -- user:add --email <you> --role owner`
-   (or add a temporary workflow step using a secret; never put the password on the command line).
+5. **Owner login (in the cloud)**: add environment secret `DASHBOARD_USER_PASSWORD` (12+ characters, from your password manager) to `production`, then Actions → **dashboard-user** → Run workflow (action `create`, your email, role `owner`). Use action `reset` later to change a password; it also signs out existing sessions. You can delete the secret after each run.
 6. **Dashboard on Vercel**: New Project → import `seo-engine` → Root Directory `dashboard` → Framework Next.js → Settings → Functions → region **bom1 (Mumbai)** to sit next to the database. Environment variables:
    `DATABASE_URL` (pooled), and optionally `GITHUB_DISPATCH_TOKEN` (fine-grained PAT: this repo only, *Actions: read and write*) + `GITHUB_REPOSITORY=<owner>/seo-engine` for the "Run analysis now" button. Do not attach a public custom domain; the dashboard sends `noindex` and requires login.
 7. **Enable schedules**: set repository variable `SEO_SCHEDULES_ENABLED=true`.
