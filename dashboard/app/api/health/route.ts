@@ -19,6 +19,19 @@ function connectionKind(url: string | undefined) {
   }
 }
 
+/** Runs 8 queries in parallel (as dashboard pages do) with a 15 s cap, to detect pooler hangs. */
+async function concurrencyProbe() {
+  const t0 = Date.now();
+  try {
+    const d = await db();
+    const all = Promise.all(Array.from({ length: 8 }, (_, i) => d.query<{ n: number }>('select $1::int as n', [i])));
+    const rows = await Promise.race([all, new Promise<never>((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'TIMEOUT' })), 15_000))]);
+    return Response.json({ concurrent: 'ok', results: rows.length, ms: Date.now() - t0 });
+  } catch (e) {
+    return Response.json({ concurrent: 'error', error: (e as { code?: string }).code ?? 'unknown', ms: Date.now() - t0 }, { status: 503 });
+  }
+}
+
 /** Shape of the connection string without any secret: parameter names, user format, port, db name. */
 function connectionShape(url: string | undefined) {
   try {
@@ -34,7 +47,8 @@ function connectionShape(url: string | undefined) {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  if (new URL(req.url).searchParams.has('concurrent')) return concurrencyProbe();
   const t0 = Date.now();
   const kind = connectionKind(process.env.DATABASE_URL);
   const shape = connectionShape(process.env.DATABASE_URL);

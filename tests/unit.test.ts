@@ -81,3 +81,19 @@ describe('repository scan', () => {
     expect(scanRepositoryText('key sk-ant-api03-abcdefghijklmnop')).not.toHaveLength(0);
   });
 });
+
+describe('database concurrency limiter', () => {
+  it('never runs more than `size` tasks at once and preserves results', async () => {
+    const { Semaphore } = await import('@seo/shared');
+    const s = new Semaphore(3);
+    let active = 0, peak = 0;
+    const out = await Promise.all(Array.from({ length: 10 }, (_, i) => s.use(async () => {
+      active++; peak = Math.max(peak, active);
+      await new Promise((r) => setTimeout(r, 5));
+      active--;
+      return i;
+    })));
+    expect(peak).toBe(3);
+    expect(out).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+});

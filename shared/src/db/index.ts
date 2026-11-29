@@ -49,15 +49,34 @@ async function openPostgres(url: string): Promise<Db> {
       jsonb: { to: 3802, from: [3802], serialize: jsonParam, parse: (x: string) => JSON.parse(x) },
     },
   });
-  const wrap = (s: typeof sql): Q => ({
-    query: async (text, params) => (await s.unsafe(text, (params ?? []) as never[])) as never,
-  });
+  // postgres.js pipelines concurrent queries onto busy connections; Supabase's transaction pooler
+  // cancels those (57014). Cap in-flight work at one query/transaction per pool connection.
+  const slots = new Semaphore(Number(process.env.DB_POOL_MAX ?? 3));
+  const run = (s: typeof sql, text: string, params?: unknown[]) => s.unsafe(text, (params ?? []) as never[]) as unknown as Promise<never>;
   return {
     kind: 'postgres',
-    ...wrap(sql),
-    tx: (fn) => sql.begin((t) => fn(wrap(t as never))) as Promise<never>,
+    query: (text, params) => slots.use(() => run(sql, text, params)),
+    // statements inside a transaction run sequentially on its own connection (no extra slot)
+    tx: (fn) => slots.use(() => sql.begin((t) => fn({ query: (text, params) => run(t as never, text, params) })) as Promise<never>),
     close: () => sql.end({ timeout: 5 }),
   };
+}
+
+/** Minimal counting semaphore. */
+export class Semaphore {
+  private active = 0;
+  private waiting: (() => void)[] = [];
+  constructor(private readonly size: number) {}
+  async use<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.active >= this.size) await new Promise<void>((r) => this.waiting.push(r));
+    else this.active++;
+    try {
+      return await fn();
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next(); else this.active--;
+    }
+  }
 }
 
 const jsonParam = (x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x));
