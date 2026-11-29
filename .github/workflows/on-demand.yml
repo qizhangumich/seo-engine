@@ -19,8 +19,8 @@ jobs:
       GA4_PROPERTY_ID_01_WATCHES: ${{ vars.GA4_PROPERTY_ID_01_WATCHES }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --omit=optional
       - run: npm run engine -- migrate
