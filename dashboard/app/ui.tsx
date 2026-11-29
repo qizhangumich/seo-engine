@@ -8,7 +8,9 @@ export function TopBar({ user, project }: { user: User; project?: { id: string; 
       {project && <span>/ {project.name} <span className="muted small">({project.id})</span></span>}
       <span style={{ flex: 1 }} />
       <span className="muted small">{user.email} · {user.role}</span>
-      <form action="/logout" method="post"><button type="submit">Sign out</button></form>
+      {user.id === '00000000-0000-0000-0000-000000000000'
+        ? <span className="chip warn" title="DASHBOARD_AUTH=off: protect this URL with Vercel Deployment Protection">app login off</span>
+        : <form action="/logout" method="post"><button type="submit">Sign out</button></form>}
     </header>
   );
 }

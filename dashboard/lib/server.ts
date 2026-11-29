@@ -12,7 +12,16 @@ export function db(): Promise<Db> {
 
 export const SESSION_COOKIE = 'seo_session';
 
+/**
+ * Owner's choice (2026-11-29): the app login can be switched off with DASHBOARD_AUTH=off. Every visitor
+ * is then treated as the owner, so access control must come from the hosting layer
+ * (Vercel Deployment Protection) or from keeping the URL private.
+ */
+export const authDisabled = () => process.env.DASHBOARD_AUTH === 'off';
+const OPEN_ACCESS_OWNER: User = { id: '00000000-0000-0000-0000-000000000000', email: 'owner (app login off)', role: 'owner' };
+
 export async function currentUser(): Promise<User | null> {
+  if (authDisabled()) return OPEN_ACCESS_OWNER;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return userFromSession(await db(), token);
 }
